@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from amazon_ops_mcp.logging_config import configure_logging
 from amazon_ops_mcp.n8n_client import N8nClient
 from amazon_ops_mcp.service import ApprovedToolsService
-from tests.conftest import safe_payload
+from tests.conftest import campaign_response_payload
 
 
 @pytest.mark.asyncio
@@ -15,7 +15,7 @@ async def test_advertising_tool_builds_approved_n8n_payload():
     async def handler(request):
         nonlocal received
         received = json.loads(request.content)
-        return httpx.Response(200, json=safe_payload())
+        return httpx.Response(200, json=campaign_response_payload())
     client = N8nClient("http://n8n.test/webhook", "token", 1, httpx.AsyncClient(transport=httpx.MockTransport(handler)))
     service = ApprovedToolsService(client, configure_logging("INFO"))
     start_date = date.today() - timedelta(days=30)

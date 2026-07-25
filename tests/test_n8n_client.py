@@ -4,7 +4,7 @@ import pytest
 from amazon_ops_mcp.errors import ErrorCode, SafeServiceError
 from amazon_ops_mcp.models import SafeAdCampaignResponse
 from amazon_ops_mcp.n8n_client import N8nClient
-from tests.conftest import safe_payload
+from tests.conftest import campaign_response_payload
 
 
 def client_with(handler):
@@ -15,7 +15,7 @@ def client_with(handler):
 async def test_valid_whitelist_response_passes():
     async def handler(request):
         assert request.headers["X-Internal-Token"] == "internal-token"
-        return httpx.Response(200, json=safe_payload())
+        return httpx.Response(200, json=campaign_response_payload())
     client = client_with(handler)
     result = await client.call({"tool_name": "get_ad_campaign_report"}, SafeAdCampaignResponse)
     assert result.request_id == "REQ-test-1"
@@ -25,7 +25,7 @@ async def test_valid_whitelist_response_passes():
 @pytest.mark.parametrize("field", ["purchase_cost", "supplier_name", "unexpected"])
 async def test_sensitive_or_unknown_response_field_is_rejected(field):
     async def handler(request):
-        body = safe_payload()
+        body = campaign_response_payload()
         body["data"][0][field] = None
         return httpx.Response(200, json=body)
     with pytest.raises(SafeServiceError, match=ErrorCode.RESPONSE_SCHEMA_VIOLATION):
