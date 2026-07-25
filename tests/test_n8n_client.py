@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from amazon_ops_mcp.errors import ErrorCode, SafeServiceError
+from amazon_ops_mcp.models import SafeAdCampaignResponse
 from amazon_ops_mcp.n8n_client import N8nClient
 from tests.conftest import safe_payload
 
@@ -16,7 +17,7 @@ async def test_valid_whitelist_response_passes():
         assert request.headers["X-Internal-Token"] == "internal-token"
         return httpx.Response(200, json=safe_payload())
     client = client_with(handler)
-    result = await client.call({"tool_name": "get_ad_campaign_report"})
+    result = await client.call({"tool_name": "get_ad_campaign_report"}, SafeAdCampaignResponse)
     assert result.request_id == "REQ-test-1"
 
 
@@ -28,7 +29,7 @@ async def test_sensitive_or_unknown_response_field_is_rejected(field):
         body["data"][0][field] = None
         return httpx.Response(200, json=body)
     with pytest.raises(SafeServiceError, match=ErrorCode.RESPONSE_SCHEMA_VIOLATION):
-        await client_with(handler).call({})
+        await client_with(handler).call({}, SafeAdCampaignResponse)
 
 
 @pytest.mark.asyncio
@@ -36,7 +37,7 @@ async def test_non_json_is_rejected():
     async def handler(request):
         return httpx.Response(200, text="not json")
     with pytest.raises(SafeServiceError, match=ErrorCode.RESPONSE_SCHEMA_VIOLATION):
-        await client_with(handler).call({})
+        await client_with(handler).call({}, SafeAdCampaignResponse)
 
 
 @pytest.mark.asyncio
@@ -47,7 +48,7 @@ async def test_timeout_returns_safe_error():
         attempts += 1
         raise httpx.ReadTimeout("timeout", request=request)
     with pytest.raises(SafeServiceError, match=ErrorCode.N8N_TIMEOUT):
-        await client_with(handler).call({})
+        await client_with(handler).call({}, SafeAdCampaignResponse)
     assert attempts == 3
 
 
@@ -60,7 +61,7 @@ async def test_client_errors_are_not_retried(status):
         attempts += 1
         return httpx.Response(status)
     with pytest.raises(SafeServiceError, match=ErrorCode.UPSTREAM_REJECTED):
-        await client_with(handler).call({})
+        await client_with(handler).call({}, SafeAdCampaignResponse)
     assert attempts == 1
 
 
@@ -72,5 +73,5 @@ async def test_503_is_retried_three_times():
         attempts += 1
         return httpx.Response(503)
     with pytest.raises(SafeServiceError, match=ErrorCode.N8N_UNAVAILABLE):
-        await client_with(handler).call({})
+        await client_with(handler).call({}, SafeAdCampaignResponse)
     assert attempts == 3

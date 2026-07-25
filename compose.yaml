@@ -1,25 +1,16 @@
+# Optional blank local environment only. It does not start n8n and must not be
+# used for company n8n integration. All automated tests use MockTransport.
+name: amazon-ops-mcp-local-test
+
 services:
   amazon-ops-mcp:
+    profiles: ["blank-test"]
     build: .
     env_file:
-      - path: .env
+      - path: .env.local-test
         required: false
     environment:
       MCP_HOST: 0.0.0.0
-      N8N_WEBHOOK_URL: http://n8n:5678/webhook/amazon-ai-analysis
-    depends_on:
-      - n8n
+      N8N_WEBHOOK_URL: http://mock-n8n.invalid/webhook/amazon-ai-analysis
     ports:
       - "127.0.0.1:8000:8000"
-
-  n8n:
-    image: n8nio/n8n:1.122.2
-    environment:
-      N8N_HOST: n8n
-      N8N_PORT: 5678
-      N8N_PROTOCOL: http
-    volumes:
-      - n8n_data:/home/node/.n8n
-
-volumes:
-  n8n_data:

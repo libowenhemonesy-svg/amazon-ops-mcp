@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, TypeVar
 
 import httpx
 
@@ -14,6 +14,7 @@ FORBIDDEN_RESPONSE_FIELDS = frozenset({
     "profit_rate", "margin", "email", "phone", "token", "secret", "password",
 })
 RETRYABLE_STATUS_CODES = frozenset({429, 502, 503, 504})
+ResponseModel = TypeVar("ResponseModel", bound=SafeResponse)
 
 
 def _contains_forbidden_field(value: Any) -> bool:
@@ -37,7 +38,7 @@ class N8nClient:
         if self._owns_client:
             await self._client.aclose()
 
-    async def call(self, payload: dict[str, Any]) -> SafeResponse:
+    async def call(self, payload: dict[str, Any], response_model: type[ResponseModel]) -> ResponseModel:
         for attempt in range(3):
             try:
                 response = await self._client.post(self._webhook_url, json=payload, headers=self._headers)
@@ -66,7 +67,7 @@ class N8nClient:
             if _contains_forbidden_field(raw):
                 raise SafeServiceError(ErrorCode.RESPONSE_SCHEMA_VIOLATION)
             try:
-                return SafeResponse.model_validate(raw)
+                return response_model.model_validate(raw)
             except Exception as exc:
                 raise SafeServiceError(ErrorCode.RESPONSE_SCHEMA_VIOLATION) from exc
         raise SafeServiceError(ErrorCode.N8N_UNAVAILABLE)

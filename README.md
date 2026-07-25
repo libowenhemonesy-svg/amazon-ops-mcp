@@ -2,6 +2,8 @@
 
 Security-hardened FastMCP service that exposes exactly three approved advertising tools and calls one fixed n8n webhook. It never connects to LingXing MCP directly and does not persist business data.
 
+This repository is safe to work on outside the company environment: automated tests use `httpx.MockTransport` only. Do not copy company n8n tokens, LingXing credentials, Profile IDs, or real responses into this repository or a local `.env` file.
+
 ## Security properties
 
 - MCP Python SDK `>=1.28,<2`, Streamable HTTP at `/mcp`, `stateless_http=True`, and `json_response=True`.
@@ -52,10 +54,10 @@ Connect with Streamable HTTP URL `http://127.0.0.1:8000/mcp` and pass the Bearer
 
 ```powershell
 docker build -t amazon-ops-mcp .
-docker run --env-file .env -e MCP_HOST=0.0.0.0 -e N8N_WEBHOOK_URL=http://host.docker.internal:5678/webhook/amazon-ai-analysis -p 127.0.0.1:8000:8000 amazon-ops-mcp
+docker run --env-file .env.local-test -e MCP_HOST=0.0.0.0 -p 127.0.0.1:8000:8000 amazon-ops-mcp
 ```
 
-On Windows Docker Desktop, `host.docker.internal` reaches an n8n instance running on the host. For a Compose deployment, use `docker compose up --build`; the service calls `http://n8n:5678/...` through the Compose network while its external MCP port remains bound to `127.0.0.1`.
+The Dockerfile is independent and does not start or contact n8n by itself. `compose.yaml` is an optional blank local environment, not the default run mode: it has no n8n service and points to the reserved `mock-n8n.invalid` host. If needed for a local container smoke test, copy `.env.example` to `.env.local-test` and use non-production placeholder values, then run `docker compose --profile blank-test up --build`. Real n8n integration must be performed only on the company computer.
 
 ## Required n8n Switch branches
 
