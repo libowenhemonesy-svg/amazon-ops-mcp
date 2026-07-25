@@ -8,7 +8,7 @@ from mcp.client.streamable_http import streamable_http_client
 from amazon_ops_mcp.main import create_server
 from amazon_ops_mcp.n8n_client import N8nClient
 from amazon_ops_mcp.settings import Settings
-from tests.conftest import safe_payload
+from tests.conftest import campaign_response_payload
 
 
 class TrackingN8nClient(N8nClient):
@@ -41,7 +41,7 @@ async def test_streamable_http_auth_tools_and_safe_response_rejection():
     clients: list[TrackingN8nClient] = []
 
     def factory(_: Settings) -> TrackingN8nClient:
-        client = TrackingN8nClient(safe_payload())
+        client = TrackingN8nClient(campaign_response_payload())
         clients.append(client)
         return client
 
@@ -69,7 +69,7 @@ async def test_streamable_http_auth_tools_and_safe_response_rejection():
 
 @pytest.mark.asyncio
 async def test_streamable_http_rejects_sensitive_n8n_response():
-    body = safe_payload()
+    body = campaign_response_payload()
     body["data"][0]["purchase_cost"] = 1
     server = create_server(settings(), client_factory=lambda _: TrackingN8nClient(body))
     app = server.streamable_http_app()

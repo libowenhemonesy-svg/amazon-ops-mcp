@@ -56,37 +56,42 @@ class AdvertisingQuery(StrictModel):
         return self
 
 
-class SafeAdRecord(StrictModel):
-    product_code: str = Field(pattern=r"^P_[A-F0-9]{8}$")
+class SafeResponse(StrictModel):
+    request_id: str = Field(pattern=r"^REQ-[A-Za-z0-9_-]{1,128}$")
+    status: Literal["success"]
+
+
+class SafeAdCampaignRecord(StrictModel):
+    """Draft safe contract for campaign aggregation; mapping awaits company n8n review."""
+
+    campaign_code: str = Field(pattern=r"^C_[A-F0-9]{8}$")
     marketplace: Marketplace
     report_date: date
     ad_spend: float = Field(ge=0)
     ad_sales: float = Field(ge=0)
     acos: float | None = None
-    ctr: float | None = None
-    conversion_rate: float | None = None
-    inventory_status: Literal["critical", "low", "normal", "healthy", "unknown"]
-    available_days: float | None = None
-    profit_index: int | None = None
-    profit_trend: Literal["improving", "stable", "declining"] | None = None
 
 
-class SafeResponse(StrictModel):
-    request_id: str = Field(pattern=r"^REQ-[A-Za-z0-9_-]{1,128}$")
-    status: Literal["success"]
-    data: list[SafeAdRecord] = Field(max_length=100)
+class SafeAdKeywordRecord(StrictModel):
+    """Draft safe contract with an approved code, never a raw keyword."""
+
+    keyword_code: str = Field(pattern=r"^K_[A-F0-9]{8}$")
+    marketplace: Marketplace
+    report_date: date
+    ad_spend: float = Field(ge=0)
+    ad_sales: float = Field(ge=0)
+    clicks: int = Field(ge=0)
 
 
-class SafeAdCampaignRecord(SafeAdRecord):
-    """Whitelisted campaign-report record."""
+class SafeAdTargetingRecord(StrictModel):
+    """Draft safe contract with an approved code, never a raw target expression."""
 
-
-class SafeAdKeywordRecord(SafeAdRecord):
-    """Whitelisted keyword-report record."""
-
-
-class SafeAdTargetingRecord(SafeAdRecord):
-    """Whitelisted targeting-report record."""
+    targeting_code: str = Field(pattern=r"^T_[A-F0-9]{8}$")
+    marketplace: Marketplace
+    report_date: date
+    ad_spend: float = Field(ge=0)
+    ad_sales: float = Field(ge=0)
+    orders: int = Field(ge=0)
 
 
 class SafeAdCampaignResponse(SafeResponse):

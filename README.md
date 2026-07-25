@@ -66,3 +66,7 @@ The Dockerfile is independent and does not start or contact n8n by itself. `comp
 - `get_ad_targeting_report`
 
 Each branch must derive Profile ID from its permission mapping, enforce its own input constraints, remove all fields not in the published safe schema, and return exactly `{request_id, status: "success", data}`. It must not return profile IDs, SKU/MSKU/ASIN, cost, supplier/vendor/factory, margin/profit rate, contact data, tokens, or arbitrary fields.
+
+## Company-computer follow-up
+
+The campaign, keyword, and targeting response models are deliberately minimal draft contracts. Their real n8n-to-safe-field mappings must be reviewed and completed on the company computer against approved LingXing responses. Do not add raw keywords, ASINs, SKUs, targeting expressions, Profile IDs, credentials, or real response examples to this repository.
