@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -9,18 +10,29 @@ import httpx
 from .errors import ErrorCode, SafeServiceError
 from .models import SafeResponse
 
-FORBIDDEN_RESPONSE_FIELDS = frozenset({
-    "sku", "msku", "asin", "purchase_cost", "cost", "supplier", "vendor", "factory",
-    "profit_rate", "margin", "email", "phone", "token", "secret", "password",
+RAW_NAME_FIELDS = frozenset({
+    "owner_name", "manager_name", "responsible_name", "responsible_person_name",
+    "shop_name", "store_name", "supplier_name", "vendor_name", "factory_name",
 })
+SECRET_FIELDS = frozenset({
+    "password", "token", "access_token", "refresh_token", "secret", "client_secret",
+    "api_key", "authorization", "cookie", "session_cookie", "private_key", "x_mcp_key",
+    "profile_id", "profile_ids",
+})
+FORBIDDEN_RESPONSE_FIELDS = RAW_NAME_FIELDS | SECRET_FIELDS
 RETRYABLE_STATUS_CODES = frozenset({429, 502, 503, 504})
 ResponseModel = TypeVar("ResponseModel", bound=SafeResponse)
+NORMALIZED_FORBIDDEN_RESPONSE_FIELDS = frozenset(re.sub(r"[^a-z0-9]", "", field.lower()) for field in FORBIDDEN_RESPONSE_FIELDS)
+
+
+def _normalize_field_name(field_name: object) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(field_name).lower())
 
 
 def _contains_forbidden_field(value: Any) -> bool:
     if isinstance(value, Mapping):
         for key, nested in value.items():
-            if str(key).lower() in FORBIDDEN_RESPONSE_FIELDS or _contains_forbidden_field(nested):
+            if _normalize_field_name(key) in NORMALIZED_FORBIDDEN_RESPONSE_FIELDS or _contains_forbidden_field(nested):
                 return True
     elif isinstance(value, list):
         return any(_contains_forbidden_field(item) for item in value)

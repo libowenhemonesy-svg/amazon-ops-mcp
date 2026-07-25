@@ -61,36 +61,38 @@ class SafeResponse(StrictModel):
     status: Literal["success"]
 
 
-class SafeAdCampaignRecord(StrictModel):
-    """Draft safe contract for campaign aggregation; mapping awaits company n8n review."""
+class SafeAdBaseRecord(StrictModel):
+    """Shared safe advertising fields; n8n performs all name-to-code conversion."""
 
-    campaign_code: str = Field(pattern=r"^C_[A-F0-9]{8}$")
     marketplace: Marketplace
     report_date: date
     ad_spend: float = Field(ge=0)
     ad_sales: float = Field(ge=0)
+    owner_code: str | None = Field(default=None, pattern=r"^OWNER_[A-Z0-9]{8,32}$")
+    shop_code: str | None = Field(default=None, pattern=r"^SHOP_[A-Z0-9]{8,32}$")
+    supplier_code: str | None = Field(default=None, pattern=r"^SUPPLIER_[A-Z0-9]{8,32}$")
+
+
+class SafeAdCampaignRecord(SafeAdBaseRecord):
+    """Draft campaign contract; real field mapping awaits company n8n review."""
+
+    campaign_name: str = Field(min_length=1, max_length=256)
     acos: float | None = None
 
 
-class SafeAdKeywordRecord(StrictModel):
-    """Draft safe contract with an approved code, never a raw keyword."""
+class SafeAdKeywordRecord(SafeAdBaseRecord):
+    """Draft keyword contract; real field mapping awaits company n8n review."""
 
-    keyword_code: str = Field(pattern=r"^K_[A-F0-9]{8}$")
-    marketplace: Marketplace
-    report_date: date
-    ad_spend: float = Field(ge=0)
-    ad_sales: float = Field(ge=0)
+    keyword: str = Field(min_length=1, max_length=256)
+    campaign_name: str | None = Field(default=None, min_length=1, max_length=256)
     clicks: int = Field(ge=0)
 
 
-class SafeAdTargetingRecord(StrictModel):
-    """Draft safe contract with an approved code, never a raw target expression."""
+class SafeAdTargetingRecord(SafeAdBaseRecord):
+    """Draft targeting contract; real field mapping awaits company n8n review."""
 
-    targeting_code: str = Field(pattern=r"^T_[A-F0-9]{8}$")
-    marketplace: Marketplace
-    report_date: date
-    ad_spend: float = Field(ge=0)
-    ad_sales: float = Field(ge=0)
+    targeting: str = Field(min_length=1, max_length=256)
+    campaign_name: str | None = Field(default=None, min_length=1, max_length=256)
     orders: int = Field(ge=0)
 
 

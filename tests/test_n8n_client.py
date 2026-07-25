@@ -1,14 +1,28 @@
 import httpx
 import pytest
+from pydantic import Field
 
 from amazon_ops_mcp.errors import ErrorCode, SafeServiceError
-from amazon_ops_mcp.models import SafeAdCampaignResponse
+from amazon_ops_mcp.models import SafeAdCampaignResponse, SafeResponse, StrictModel
 from amazon_ops_mcp.n8n_client import N8nClient
 from tests.conftest import campaign_response_payload
 
 
 def client_with(handler):
     return N8nClient("http://n8n.test/webhook", "internal-token", 1, httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+
+
+class BusinessRecordForTest(StrictModel):
+    sku: str = Field(min_length=1)
+    asin: str = Field(min_length=1)
+    purchase_cost: float = Field(ge=0)
+    cost: float = Field(ge=0)
+    profit_rate: float
+    margin: float
+
+
+class BusinessResponseForTest(SafeResponse):
+    data: list[BusinessRecordForTest]
 
 
 @pytest.mark.asyncio
@@ -22,14 +36,30 @@ async def test_valid_whitelist_response_passes():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("field", ["purchase_cost", "supplier_name", "unexpected"])
-async def test_sensitive_or_unknown_response_field_is_rejected(field):
+@pytest.mark.parametrize("field", [
+    "shop_name", "owner_name", "supplier_name", "api_key", "access_token", "password", "authorization", "profile_id",
+    "shopName", "supplierName", "SupplierName", "supplier-name", "accessToken", "apiKey", "api-key",
+])
+async def test_raw_names_and_credentials_are_rejected(field):
     async def handler(request):
         body = campaign_response_payload()
         body["data"][0][field] = None
         return httpx.Response(200, json=body)
     with pytest.raises(SafeServiceError, match=ErrorCode.RESPONSE_SCHEMA_VIOLATION):
         await client_with(handler).call({}, SafeAdCampaignResponse)
+
+
+@pytest.mark.asyncio
+async def test_explicitly_declared_business_fields_are_not_globally_blocked():
+    async def handler(request):
+        return httpx.Response(200, json={
+            "request_id": "REQ-business-1",
+            "status": "success",
+            "data": [{"sku": "DEMO-SKU", "asin": "DEMOASIN", "purchase_cost": 1.0, "cost": 1.0, "profit_rate": 0.2, "margin": 0.2}],
+        })
+
+    result = await client_with(handler).call({}, BusinessResponseForTest)
+    assert result.data[0].sku == "DEMO-SKU"
 
 
 @pytest.mark.asyncio
