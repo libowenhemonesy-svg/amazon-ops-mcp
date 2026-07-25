@@ -7,7 +7,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from .errors import ErrorCode, SafeServiceError
-from .models import AdvertisingQuery, InventoryQuery, SafeResponse
+from .models import AdvertisingQuery, SafeResponse
 from .n8n_client import N8nClient
 
 ADVERTISING_TOOLS = frozenset({"get_ad_campaign_report", "get_ad_keyword_report", "get_ad_targeting_report"})
@@ -31,16 +31,6 @@ class ApprovedToolsService:
         payload["tool_name"] = tool_name
         payload["length"] = payload.pop("limit")
         return await self._execute(tool_name, payload)
-
-    async def inventory(self, values: dict[str, Any]) -> SafeResponse:
-        try:
-            query = InventoryQuery.model_validate(values)
-        except ValidationError as exc:
-            raise SafeServiceError(ErrorCode.INVALID_REQUEST) from exc
-        payload = query.model_dump(mode="json")
-        payload["tool_name"] = "get_inventory_health"
-        payload["length"] = payload.pop("limit")
-        return await self._execute("get_inventory_health", payload)
 
     async def _execute(self, tool_name: str, payload: dict[str, Any]) -> SafeResponse:
         started = time.perf_counter()
