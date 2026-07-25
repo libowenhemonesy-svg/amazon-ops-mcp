@@ -17,16 +17,16 @@ dependencies = [
 [project.scripts]
 amazon-ops-mcp = "amazon_ops_mcp.main:run"
 
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<10",
+  "pytest-asyncio>=0.24,<2",
+  "respx>=0.21,<1",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/amazon_ops_mcp"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
-
-[dependency-groups]
-dev = [
-  "pytest>=8.3,<9",
-  "pytest-asyncio>=0.24,<1",
-  "respx>=0.21,<1",
-]

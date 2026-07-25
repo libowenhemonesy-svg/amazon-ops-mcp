@@ -56,12 +56,6 @@ class AdvertisingQuery(StrictModel):
         return self
 
 
-class InventoryQuery(StrictModel):
-    marketplace: Marketplace
-    product_group: str | None = Field(default=None, pattern=r"^PG_[A-Z0-9]{2,32}$")
-    limit: Annotated[int, Field(default=50, ge=1, le=100)] = 50
-
-
 class SafeAdRecord(StrictModel):
     product_code: str = Field(pattern=r"^P_[A-F0-9]{8}$")
     marketplace: Marketplace
@@ -81,3 +75,27 @@ class SafeResponse(StrictModel):
     request_id: str = Field(pattern=r"^REQ-[A-Za-z0-9_-]{1,128}$")
     status: Literal["success"]
     data: list[SafeAdRecord] = Field(max_length=100)
+
+
+class SafeAdCampaignRecord(SafeAdRecord):
+    """Whitelisted campaign-report record."""
+
+
+class SafeAdKeywordRecord(SafeAdRecord):
+    """Whitelisted keyword-report record."""
+
+
+class SafeAdTargetingRecord(SafeAdRecord):
+    """Whitelisted targeting-report record."""
+
+
+class SafeAdCampaignResponse(SafeResponse):
+    data: list[SafeAdCampaignRecord] = Field(max_length=100)
+
+
+class SafeAdKeywordResponse(SafeResponse):
+    data: list[SafeAdKeywordRecord] = Field(max_length=100)
+
+
+class SafeAdTargetingResponse(SafeResponse):
+    data: list[SafeAdTargetingRecord] = Field(max_length=100)

@@ -1,6 +1,8 @@
 # Amazon Operations Security Analysis MCP
 
-Security-hardened FastMCP service that exposes exactly four approved business tools and calls one fixed n8n webhook. It never connects to LingXing MCP directly and does not persist business data.
+Security-hardened FastMCP service that exposes exactly three approved advertising tools and calls one fixed n8n webhook. It never connects to LingXing MCP directly and does not persist business data.
+
+This repository is safe to work on outside the company environment: automated tests use `httpx.MockTransport` only. Do not copy company n8n tokens, LingXing credentials, Profile IDs, or real responses into this repository or a local `.env` file.
 
 ## Security properties
 
@@ -12,7 +14,7 @@ Security-hardened FastMCP service that exposes exactly four approved business to
 
 ## Inventory status
 
-`get_inventory_health` is implemented and calls n8n with the approved `tool_name`. The n8n inventory Switch branch and its matching safe response mapping still need to be configured. Until then n8n must reject it; this service will return only a safe error code and will never fabricate a result.
+`get_inventory_health` is deliberately not registered. It will remain unavailable until it has independent `SafeInventoryRecord` and `SafeInventoryResponse` models plus a matching n8n safe-response mapping.
 
 ## Windows PowerShell quick start
 
@@ -29,11 +31,14 @@ amazon-ops-mcp
 python -m pytest
 ```
 
-The server listens at `http://127.0.0.1:8000/mcp` by default. Alternatively set process-scoped variables before starting:
+`MCP_HOST` controls only the listening interface. `MCP_PUBLIC_URL` is the client-visible MCP resource URL, and `MCP_ISSUER_URL` is the authorization issuer URL; neither is inferred from the bind address. For local development, set all required process-scoped variables before starting:
 
 ```powershell
 $env:N8N_INTERNAL_TOKEN = "replace-me"
 $env:MCP_BEARER_TOKEN = "replace-me"
+$env:MCP_HOST = "127.0.0.1"
+$env:MCP_PUBLIC_URL = "http://127.0.0.1:8000"
+$env:MCP_ISSUER_URL = "http://127.0.0.1:8000"
 amazon-ops-mcp
 ```
 
@@ -49,14 +54,15 @@ Connect with Streamable HTTP URL `http://127.0.0.1:8000/mcp` and pass the Bearer
 
 ```powershell
 docker build -t amazon-ops-mcp .
-docker run --env-file .env -p 127.0.0.1:8000:8000 amazon-ops-mcp
+docker run --env-file .env.local-test -e MCP_HOST=0.0.0.0 -p 127.0.0.1:8000:8000 amazon-ops-mcp
 ```
+
+The Dockerfile is independent and does not start or contact n8n by itself. `compose.yaml` is an optional blank local environment, not the default run mode: it has no n8n service and points to the reserved `mock-n8n.invalid` host. If needed for a local container smoke test, copy `.env.example` to `.env.local-test` and use non-production placeholder values, then run `docker compose --profile blank-test up --build`. Real n8n integration must be performed only on the company computer.
 
 ## Required n8n Switch branches
 
 - `get_ad_campaign_report`
 - `get_ad_keyword_report`
 - `get_ad_targeting_report`
-- `get_inventory_health` (still required)
 
 Each branch must derive Profile ID from its permission mapping, enforce its own input constraints, remove all fields not in the published safe schema, and return exactly `{request_id, status: "success", data}`. It must not return profile IDs, SKU/MSKU/ASIN, cost, supplier/vendor/factory, margin/profit rate, contact data, tokens, or arbitrary fields.
