@@ -70,7 +70,7 @@ async def test_streamable_http_auth_tools_and_safe_response_rejection():
 @pytest.mark.asyncio
 async def test_streamable_http_rejects_sensitive_n8n_response():
     body = campaign_response_payload()
-    body["data"][0]["purchase_cost"] = 1
+    body["data"][0]["shop_name"] = "Demo Shop Name"
     server = create_server(settings(), client_factory=lambda _: TrackingN8nClient(body))
     app = server.streamable_http_app()
 
@@ -82,4 +82,4 @@ async def test_streamable_http_rejects_sensitive_n8n_response():
                     result = await session.call_tool("get_ad_campaign_report", arguments={"marketplace": "US", "start_date": str(date.today() - timedelta(days=1)), "end_date": str(date.today()), "sort_field": "spend", "sort_type": "desc"})
                     assert result.isError is True
                     assert "RESPONSE_SCHEMA_VIOLATION" in result.content[0].text
-                    assert "purchase_cost" not in result.content[0].text
+                    assert "Demo Shop Name" not in result.content[0].text

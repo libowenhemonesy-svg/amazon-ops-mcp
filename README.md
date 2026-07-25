@@ -65,8 +65,18 @@ The Dockerfile is independent and does not start or contact n8n by itself. `comp
 - `get_ad_keyword_report`
 - `get_ad_targeting_report`
 
-Each branch must derive Profile ID from its permission mapping, enforce its own input constraints, remove all fields not in the published safe schema, and return exactly `{request_id, status: "success", data}`. It must not return profile IDs, SKU/MSKU/ASIN, cost, supplier/vendor/factory, margin/profit rate, contact data, tokens, or arbitrary fields.
+Each branch must derive Profile ID from its permission mapping, enforce its own input constraints, remove all fields not in the published safe schema, and return exactly `{request_id, status: "success", data}`.
+
+## Data policy
+
+- Normal operational analysis data may be returned only when the corresponding tool response model explicitly declares it.
+- n8n must convert owner, shop, and supplier names into stable `owner_code`, `shop_code`, and `supplier_code` values before returning data.
+- FastMCP does not generate codes; it rejects raw owner/shop/supplier name fields and validates approved code formats.
+- Profile IDs, passwords, Tokens, API keys, cookies, and similar credentials must never be returned.
+- Every tool uses a strict response model, so undeclared fields are rejected even when they are not globally sensitive.
+- Real field mappings must be completed on the company computer from the final n8n output.
+- Never commit company credentials, real names, or real business responses to this public repository.
 
 ## Company-computer follow-up
 
-The campaign, keyword, and targeting response models are deliberately minimal draft contracts. Their real n8n-to-safe-field mappings must be reviewed and completed on the company computer against approved LingXing responses. Do not add raw keywords, ASINs, SKUs, targeting expressions, Profile IDs, credentials, or real response examples to this repository.
+The campaign, keyword, and targeting response models are deliberately minimal draft contracts. Their real n8n-to-safe-field mappings must be reviewed and completed on the company computer against approved LingXing responses. Do not add Profile IDs, credentials, real names, or real response examples to this repository.
